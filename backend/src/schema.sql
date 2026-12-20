@@ -1,0 +1,74 @@
+CREATE TABLE IF NOT EXISTS restaurants (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  upi_id TEXT,
+  gst_number TEXT,
+  gst_percent REAL NOT NULL DEFAULT 0,
+  service_charge_percent REAL NOT NULL DEFAULT 0,
+  timezone TEXT NOT NULL DEFAULT 'Asia/Kolkata',
+  plan TEXT NOT NULL DEFAULT 'trial',
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  restaurant_id INTEGER NOT NULL REFERENCES restaurants(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'owner', -- owner | manager | kitchen | waiter
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS tables (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  restaurant_id INTEGER NOT NULL REFERENCES restaurants(id) ON DELETE CASCADE,
+  label TEXT NOT NULL,
+  token TEXT NOT NULL UNIQUE
+);
+CREATE TABLE IF NOT EXISTS categories (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  restaurant_id INTEGER NOT NULL REFERENCES restaurants(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  name_mr TEXT,
+  sort INTEGER DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS menu_items (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  restaurant_id INTEGER NOT NULL REFERENCES restaurants(id) ON DELETE CASCADE,
+  category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL,
+  name TEXT NOT NULL,
+  name_mr TEXT,
+  description TEXT,
+  price REAL NOT NULL,
+  veg INTEGER DEFAULT 1,
+  available INTEGER DEFAULT 1,
+  image_url TEXT
+);
+CREATE TABLE IF NOT EXISTS orders (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  public_id TEXT NOT NULL UNIQUE,
+  restaurant_id INTEGER NOT NULL REFERENCES restaurants(id) ON DELETE CASCADE,
+  table_id INTEGER REFERENCES tables(id),
+  customer_name TEXT,
+  status TEXT NOT NULL DEFAULT 'RECEIVED',
+  payment_method TEXT NOT NULL DEFAULT 'CASH', -- CASH | UPI
+  payment_status TEXT NOT NULL DEFAULT 'PENDING', -- PENDING | PAID
+  subtotal REAL NOT NULL DEFAULT 0,
+  tax_total REAL NOT NULL DEFAULT 0,
+  service_charge REAL NOT NULL DEFAULT 0,
+  total REAL NOT NULL,
+  idem_key TEXT UNIQUE,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS order_items (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  menu_item_id INTEGER,
+  name TEXT NOT NULL,
+  price REAL NOT NULL,
+  qty INTEGER NOT NULL,
+  note TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_orders_rest ON orders(restaurant_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_users_rest ON users(restaurant_id);
